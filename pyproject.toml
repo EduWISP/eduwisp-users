@@ -11,7 +11,7 @@ license = "AGPL-3.0-or-later"
 license-files = ["LICENSE", "NOTICE.md"]
 requires-python = ">=3.13"
 authors = [{ name = "Michele Salerno e i contributori di EduWISP" }]
-dependencies = ["Django>=5.2,<5.3"]
+dependencies = ["Django>=5.2,<5.3", "cryptography>=43"]
 
 [project.optional-dependencies]
 test = ["pytest>=8", "pytest-django>=4.9"]
@@ -36,4 +36,8 @@ target-version = "py313"
 extend-exclude = ["*/migrations/*"]
 
 [tool.ruff.lint]
-select = ["E", "F", "W", "I", "B", "UP", "DJ"]
+select = ["E", "F", "W", "I", "B", "UP", "DJ", "S"]
+
+[tool.ruff.lint.per-file-ignores]
+# Nei test assert e dati fittizi sono normali.
+"tests/*" = ["S101", "S105", "S106"]

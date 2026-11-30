@@ -9,6 +9,14 @@ Documento vivo: va aggiornato a ogni modifica che riguarda dati personali. Rifer
 - Ruoli, appartenenze e deleghe.
 - Log di accesso.
 
+## Verifica in due passaggi (ADR-0025)
+
+| Dato | Finalità | Conservazione | Chi vi accede |
+|---|---|---|---|
+| Segreto TOTP, **cifrato** (AES-256-GCM, chiave fuori dal database) | Secondo passaggio dell'accesso | Finché la verifica è attiva | Nessuno: solo il server lo usa per controllare i codici |
+| Impronte dei 10 codici di recupero | Accedere se si perde il telefono | Finché non vengono usati o rigenerati | Nessuno |
+| Tentativi sbagliati e blocco temporaneo | Fermare chi prova a indovinare | 15 minuti | Nessuno |
+
 ## Da definire prima dello sviluppo
 
 | Dato | Finalità | Base giuridica | Conservazione | Chi vi accede |
