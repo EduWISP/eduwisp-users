@@ -84,3 +84,45 @@ class OrganizationOwned(models.Model):
                 errors[name] = "Deve appartenere alla stessa organizzazione."
         if errors:
             raise ValidationError(errors)
+
+
+class TwoFactor(models.Model):
+    """Verifica in due passaggi con TOTP (ADR-0025). Il segreto è cifrato nel database."""
+
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="two_factor"
+    )
+    secret_encrypted = models.TextField(editable=False)
+    confirmed_at = models.DateTimeField("attivata il", null=True, blank=True)
+    last_step = models.BigIntegerField(default=-1, editable=False)
+    failed_attempts = models.PositiveSmallIntegerField(default=0, editable=False)
+    locked_until = models.DateTimeField(null=True, blank=True, editable=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "verifica in due passaggi"
+        verbose_name_plural = "verifiche in due passaggi"
+
+    def __str__(self):
+        return f"Verifica in due passaggi di {self.user}"
+
+    @property
+    def active(self):
+        return self.confirmed_at is not None
+
+
+class RecoveryCode(models.Model):
+    """Codice di recupero monouso, salvato solo come impronta."""
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="recovery_codes"
+    )
+    code_hash = models.CharField(max_length=64)
+    used_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        verbose_name = "codice di recupero"
+        verbose_name_plural = "codici di recupero"
+
+    def __str__(self):
+        return f"Codice di recupero di {self.user}"

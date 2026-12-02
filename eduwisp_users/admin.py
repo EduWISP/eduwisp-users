@@ -2,7 +2,7 @@
 # Copyright (C) 2026 Michele Salerno e i contributori di EduWISP
 from django.contrib import admin
 
-from .models import Membership, Organization
+from .models import Membership, Organization, TwoFactor
 
 
 class MembershipInline(admin.TabularInline):
@@ -31,3 +31,37 @@ class MembershipAdmin(admin.ModelAdmin):
 
     def has_module_permission(self, request):
         return request.user.is_superuser
+
+
+@admin.register(TwoFactor)
+class TwoFactorAdmin(admin.ModelAdmin):
+    """Solo per azzerare la verifica di chi ha perso il telefono e i codici di recupero:
+    il segreto non si vede mai."""
+
+    list_display = ["user", "confirmed_at", "locked_until"]
+    search_fields = ["user__username"]
+    fields = ["user", "confirmed_at"]
+    readonly_fields = ["user", "confirmed_at"]
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_module_permission(self, request):
+        return request.user.is_superuser
+
+    def has_delete_permission(self, request, obj=None):
+        return request.user.is_superuser
+
+    def delete_model(self, request, obj):
+        from .due_passaggi import disattiva
+
+        disattiva(obj.user)
+
+    def delete_queryset(self, request, queryset):
+        from .due_passaggi import disattiva
+
+        for obj in queryset.select_related("user"):
+            disattiva(obj.user)
