@@ -47,6 +47,12 @@ class Membership(models.Model):
         Organization, on_delete=models.CASCADE, related_name="memberships"
     )
     role = models.CharField("ruolo", max_length=32, choices=Role.choices)
+    # Stesso ruolo e stessi permessi del dirigente: cambia solo il titolo mostrato.
+    is_deputy = models.BooleanField(
+        "vicepreside",
+        default=False,
+        help_text="solo per chi dirige l'istituto: vede e fa tutto ciò che fa il dirigente",
+    )
     created_at = models.DateTimeField("creata il", auto_now_add=True)
 
     class Meta:
@@ -57,7 +63,21 @@ class Membership(models.Model):
         ]
 
     def __str__(self):
-        return f"{self.user} — {self.organization} ({self.get_role_display()})"
+        titolo = "vicepreside" if self.is_deputy_head else self.get_role_display()
+        return f"{self.user} — {self.organization} ({titolo})"
+
+    @property
+    def is_deputy_head(self):
+        return self.role == Role.SCHOOL_ADMIN and self.is_deputy
+
+    def clean(self):
+        from django.core.exceptions import ValidationError
+
+        super().clean()
+        if self.is_deputy and self.role != Role.SCHOOL_ADMIN:
+            raise ValidationError(
+                {"is_deputy": "Il vicepreside ha il ruolo «amministratore dell'istituto»."}
+            )
 
 
 class OrganizationOwned(models.Model):
