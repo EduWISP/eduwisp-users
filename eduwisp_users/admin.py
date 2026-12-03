@@ -25,7 +25,7 @@ class OrganizationAdmin(admin.ModelAdmin):
 
 @admin.register(Membership)
 class MembershipAdmin(admin.ModelAdmin):
-    list_display = ["user", "organization", "role", "created_at"]
+    list_display = ["user", "organization", "role", "is_deputy", "created_at"]
     list_filter = ["role", "organization"]
     autocomplete_fields = ["user", "organization"]
 
