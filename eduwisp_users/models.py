@@ -1,9 +1,13 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (C) 2026 Michele Salerno e i contributori di EduWISP
 import uuid
+from datetime import timedelta
 
 from django.conf import settings
 from django.db import models
+from django.utils import timezone
+
+from .secrets import hash_secret, new_secret
 
 
 class Organization(models.Model):
@@ -146,3 +150,63 @@ class RecoveryCode(models.Model):
 
     def __str__(self):
         return f"Codice di recupero di {self.user}"
+
+
+DURATA_TOKEN_APP = timedelta(days=30)
+
+
+class AppToken(models.Model):
+    """Credenziale di un'app su un telefono (ADR-0022).
+
+    Il server conserva solo l'impronta del segreto. Vive nel modulo di base
+    perché serve sia alla scuola sia alla famiglia (ADR-0031).
+    """
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="app_tokens",
+        verbose_name="utente",
+    )
+    label = models.CharField("telefono", max_length=100, blank=True)
+    secret_hash = models.CharField(max_length=64, editable=False)
+    created_at = models.DateTimeField("creato il", auto_now_add=True)
+    last_used_at = models.DateTimeField("ultimo uso", null=True, blank=True)
+    expires_at = models.DateTimeField("scade il")
+    revoked = models.BooleanField("revocato", default=False)
+    view_as = models.ForeignKey(
+        Membership,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+        verbose_name="«vedi come» attivo",
+    )
+    view_as_started_at = models.DateTimeField(null=True, blank=True, editable=False)
+
+    class Meta:
+        verbose_name = "token di un'app"
+        verbose_name_plural = "token delle app"
+        ordering = ["-created_at"]
+        # Nome tabella storico: la tabella era di eduwisp_api. Mantenuto per non
+        # spostare i dati quando il modello passa al modulo di base (ADR-0031).
+        db_table = "eduwisp_api_apptoken"
+
+    def __str__(self):
+        return f"{self.user} — {self.label or 'telefono'}"
+
+    @classmethod
+    def issue(cls, user, label=""):
+        """Crea il token e restituisce (token, credenziale da consegnare all'app una volta)."""
+        segreto = new_secret()
+        token = cls.objects.create(
+            user=user,
+            label=label[:100],
+            secret_hash=hash_secret(segreto),
+            expires_at=timezone.now() + DURATA_TOKEN_APP,
+        )
+        return token, f"{token.pk}.{segreto}"
+
+    @property
+    def is_valid(self):
+        return not self.revoked and timezone.now() < self.expires_at
