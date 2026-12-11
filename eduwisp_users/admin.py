@@ -2,6 +2,7 @@
 # Copyright (C) 2026 Michele Salerno e i contributori di EduWISP
 from django.contrib import admin
 
+from .admin_sites import school_admin
 from .models import AppToken, Membership, Organization, TwoFactor
 
 
@@ -11,7 +12,7 @@ class MembershipInline(admin.TabularInline):
     autocomplete_fields = ["user"]
 
 
-@admin.register(Organization)
+@admin.register(Organization, site=school_admin)
 class OrganizationAdmin(admin.ModelAdmin):
     list_display = ["name", "slug", "is_active", "created_at"]
     search_fields = ["name", "slug"]
@@ -23,7 +24,7 @@ class OrganizationAdmin(admin.ModelAdmin):
         return request.user.is_superuser
 
 
-@admin.register(Membership)
+@admin.register(Membership, site=school_admin)
 class MembershipAdmin(admin.ModelAdmin):
     list_display = ["user", "organization", "role", "is_deputy", "created_at"]
     list_filter = ["role", "organization"]
@@ -33,7 +34,7 @@ class MembershipAdmin(admin.ModelAdmin):
         return request.user.is_superuser
 
 
-@admin.register(TwoFactor)
+@admin.register(TwoFactor, site=school_admin)
 class TwoFactorAdmin(admin.ModelAdmin):
     """Solo per azzerare la verifica di chi ha perso il telefono e i codici di recupero:
     il segreto non si vede mai."""
@@ -67,7 +68,7 @@ class TwoFactorAdmin(admin.ModelAdmin):
             disattiva(obj.user)
 
 
-@admin.register(AppToken)
+@admin.register(AppToken, site=school_admin)
 class AppTokenAdmin(admin.ModelAdmin):
     """Telefoni collegati: l'amministratore di sistema può revocarli."""
 
@@ -84,3 +85,13 @@ class AppTokenAdmin(admin.ModelAdmin):
 
     def has_add_permission(self, request):
         return False
+
+
+# Il modello utente e i gruppi, ri-registrati sul sito scuola (i siti custom non
+# ereditano le registrazioni del sito di default di django.contrib.auth).
+from django.contrib.auth import get_user_model  # noqa: E402
+from django.contrib.auth.admin import GroupAdmin, UserAdmin  # noqa: E402
+from django.contrib.auth.models import Group  # noqa: E402
+
+school_admin.register(get_user_model(), UserAdmin)
+school_admin.register(Group, GroupAdmin)
