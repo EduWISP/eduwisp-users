@@ -52,3 +52,6 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 # Solo per i test: chiave di cifratura fissa, mai in produzione.
 EDUWISP_CIPHER_KEYS = ["AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="]
+
+# Come in produzione: il backend che conosce il blocco per password sbagliate (ADR-0040).
+AUTHENTICATION_BACKENDS = ["eduwisp_users.blocco.Backend"]

@@ -2,8 +2,8 @@
 # Copyright (C) 2026 Michele Salerno e i contributori di EduWISP
 from django.contrib import admin
 
-from .admin_sites import school_admin
-from .models import AppToken, Membership, Organization, TwoFactor
+from .admin_sites import family_admin, school_admin
+from .models import AppToken, Membership, Organization, PasswordLock, TwoFactor
 
 
 class MembershipInline(admin.TabularInline):
@@ -85,6 +85,45 @@ class AppTokenAdmin(admin.ModelAdmin):
 
     def has_add_permission(self, request):
         return False
+
+
+@admin.register(PasswordLock, site=school_admin)
+@admin.register(PasswordLock, site=family_admin)
+class PasswordLockAdmin(admin.ModelAdmin):
+    """Account bloccati per password sbagliate (ADR-0040): si sbloccano da qui, per esempio
+    quando il titolare non ha un indirizzo email."""
+
+    list_display = ["user", "failed_attempts", "locked_at", "reset_expires_at"]
+    list_filter = [("locked_at", admin.EmptyFieldListFilter)]
+    search_fields = ["user__username", "user__email"]
+    fields = ["user", "failed_attempts", "locked_at", "reset_expires_at"]
+    readonly_fields = fields
+    actions = ["sblocca"]
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+    def has_module_permission(self, request):
+        return request.user.is_active and request.user.is_superuser
+
+    def has_view_permission(self, request, obj=None):
+        return request.user.is_active and request.user.is_superuser
+
+    @admin.action(description="Sblocca gli account selezionati (la password resta quella)")
+    def sblocca(self, request, queryset):
+        from .blocco import sblocca
+
+        n = 0
+        for b in queryset:
+            sblocca(b)
+            n += 1
+        self.message_user(request, f"Account sbloccati: {n}.")
 
 
 # Il modello utente e i gruppi, ri-registrati sul sito scuola (i siti custom non

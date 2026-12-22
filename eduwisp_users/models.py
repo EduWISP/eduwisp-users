@@ -210,3 +210,33 @@ class AppToken(models.Model):
     @property
     def is_valid(self):
         return not self.revoked and timezone.now() < self.expires_at
+
+
+class PasswordLock(models.Model):
+    """Password sbagliate di seguito e blocco dell'account (ADR-0040).
+
+    Dopo troppi errori l'account si blocca finché il titolare non sceglie una nuova
+    password dal link ricevuto per email. Il token del link si conserva solo come hash.
+    """
+
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="password_lock",
+        verbose_name="utente",
+    )
+    failed_attempts = models.PositiveSmallIntegerField("tentativi sbagliati", default=0)
+    locked_at = models.DateTimeField("bloccato il", null=True, blank=True)
+    reset_token_hash = models.CharField(max_length=64, blank=True, default="", editable=False)
+    reset_expires_at = models.DateTimeField("link valido fino al", null=True, blank=True)
+
+    class Meta:
+        verbose_name = "blocco per password sbagliate"
+        verbose_name_plural = "blocchi per password sbagliate"
+
+    def __str__(self):
+        return f"Blocco di {self.user}"
+
+    @property
+    def locked(self):
+        return self.locked_at is not None
