@@ -2,6 +2,7 @@
 
 ## Non rilasciato / Unreleased
 
+- Blocco dell'account dopo troppe password sbagliate (ADR-0040): con `EDUWISP_LOGIN_LOCK_ATTEMPTS` l'accesso si blocca, anche con la password giusta, finché il titolare non ne sceglie una nuova dal link ricevuto per email (`password/nuova/<token>/`); i telefoni collegati restano attivi durante il blocco e si scollegano al cambio; risposta unica che non rivela nulla; sblocco anche dal pannello. Backend `eduwisp_users.blocco.Backend`. / *Account lock after too many wrong passwords: unlocked by choosing a new password from an emailed link; linked phones keep working until the change; uniform response; admin unlock.*
 - Vicepreside: stesso ruolo e stessi permessi del dirigente, con il proprio titolo (`Membership.is_deputy`). / *Deputy head: same permissions as the head teacher.*
 - Creazione del repository (fase di progettazione). / *Repository created (design phase).*
 - Licenza AGPL-3.0-or-later con termini aggiuntivi (sezione 7), publiccode.yml e controllo DCO. / *AGPL-3.0-or-later licence with additional terms, publiccode.yml and DCO check.*

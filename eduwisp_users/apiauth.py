@@ -16,11 +16,12 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from . import due_passaggi
+from . import blocco, due_passaggi
 from .auth import AppTokenAuthentication, SolaLettura
 from .models import AppToken
 
 SALE_SFIDA = "eduwisp-api.accedi.secondo-passaggio"
+ERRATA = "Nome utente o password non corretti."
 SFIDA_VALIDITA = 300
 
 
@@ -66,7 +67,7 @@ class Accedi(APIView):
             password=str(request.data.get("password", "")),
         )
         if user is None or not user.is_active:
-            return Response({"errore": "Nome utente o password non corretti."}, status=401)
+            return Response({"errore": blocco.MESSAGGIO if blocco.soglia() else ERRATA}, status=401)
         if due_passaggi.attiva(user):
             # Secondo passaggio (ADR-0025): niente token finché non arriva il codice.
             sfida = signing.TimestampSigner(salt=SALE_SFIDA).sign(f"{user.pk}")
