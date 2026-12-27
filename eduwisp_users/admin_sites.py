@@ -54,7 +54,43 @@ def _e_familiare(user):
     return ChildGuardian.objects.filter(user=user).exists()
 
 
-class SchoolAdminSite(AdminSite):
+class _AccessoConCodice:
+    """Accesso all'amministrazione con la verifica in due passaggi (ADR-0025).
+
+    Se il progetto mette davanti il login del portale (che chiede già il codice), questo
+    metodo non viene mai raggiunto. Senza portale, come sul server solo-famiglia, la sola
+    password non basta più a chi ha attivato la verifica."""
+
+    def login(self, request, extra_context=None):
+        from django.contrib.admin.forms import AdminAuthenticationForm
+        from django.contrib.auth import REDIRECT_FIELD_NAME
+        from django.http import HttpResponseRedirect
+        from django.urls import reverse
+        from django.utils.translation import gettext as _
+
+        from .web_due_passaggi import LoginConCodice
+
+        if request.method == "GET" and self.has_permission(request):
+            return HttpResponseRedirect(reverse("admin:index", current_app=self.name))
+        context = {
+            **self.each_context(request),
+            "title": _("Log in"),
+            "subtitle": None,
+            "app_path": request.get_full_path(),
+            "username": request.user.get_username(),
+        }
+        if REDIRECT_FIELD_NAME not in request.GET and REDIRECT_FIELD_NAME not in request.POST:
+            context[REDIRECT_FIELD_NAME] = reverse("admin:index", current_app=self.name)
+        context.update(extra_context or {})
+        request.current_app = self.name
+        return LoginConCodice.as_view(
+            extra_context=context,
+            authentication_form=self.login_form or AdminAuthenticationForm,
+            template_name=self.login_template or "admin/login.html",
+        )(request)
+
+
+class SchoolAdminSite(_AccessoConCodice, AdminSite):
     site_header = "EduWISP — Amministrazione scuola"
     site_title = "Amministrazione scuola"
     index_title = "Scuola"
@@ -63,7 +99,7 @@ class SchoolAdminSite(AdminSite):
         return _ha_ruolo_scuola(request.user)
 
 
-class FamilyAdminSite(AdminSite):
+class FamilyAdminSite(_AccessoConCodice, AdminSite):
     site_header = "EduWISP — Amministrazione famiglia"
     site_title = "Amministrazione famiglia"
     index_title = "Famiglia"

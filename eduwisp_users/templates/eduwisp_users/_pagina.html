@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+{# SPDX-License-Identifier: AGPL-3.0-or-later #}
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>{% block titolo %}{% endblock %} · EduWISP</title>
+<style>
+  :root { color-scheme: light dark; --accento: #1f6f5c; --errore: #b3261e; }
+  body { font: 17px/1.5 system-ui, sans-serif; margin: 0; padding: 1.5rem 1rem; }
+  main { max-width: 34rem; margin: 0 auto; }
+  h1 { font-size: 1.5rem; margin: 0 0 1rem; }
+  h2 { font-size: 1.15rem; margin: 1.5rem 0 .5rem; }
+  .avviso { background: #fff4ce; color: #3d3100; padding: .6rem .8rem; border-radius: 6px; }
+  .ok { background: #dff3e9; color: #0d3b2a; padding: .6rem .8rem; border-radius: 6px; }
+  label { display: block; margin-top: 1rem; font-weight: 600; }
+  input[type=text], input[type=password] { width: 100%; box-sizing: border-box; font: inherit;
+    padding: .55rem; margin-top: .25rem; border: 1px solid #888; border-radius: 6px; }
+  button { margin-top: 1rem; font: inherit; font-weight: 600; padding: .7rem 1.4rem;
+    border: 0; border-radius: 6px; background: var(--accento); color: #fff; cursor: pointer; }
+  button.secondario { background: transparent; color: inherit; border: 1px solid #888; }
+  .errore { color: var(--errore); margin: .25rem 0 0; font-weight: 600; }
+  .nota { font-size: .92rem; opacity: .85; }
+  .qr svg { background: #fff; width: 220px; height: 220px; }
+  .segreto, .codici { font-family: ui-monospace, monospace; font-size: 1.1rem; letter-spacing: .05em; }
+  .codici { columns: 2; padding-left: 1.2rem; }
+  nav { margin-bottom: 1rem; font-size: .92rem; }
+</style>
+</head>
+<body>
+<main>
+{% if eduwisp_environment_notice %}<p class="avviso" role="note">{{ eduwisp_environment_notice }}</p>{% endif %}
+{% block corpo %}{% endblock %}
+</main>
+</body>
+</html>

@@ -65,6 +65,17 @@ def inizia(user):
     return segreto, totp.uri(segreto, user.get_username())
 
 
+def in_attesa(user):
+    """(segreto, uri) dell'attivazione iniziata e non ancora confermata, oppure None.
+
+    Serve alla pagina web, che mostra di nuovo il QR se il primo codice è sbagliato."""
+    tf = TwoFactor.objects.filter(user=user, confirmed_at__isnull=True).first()
+    if tf is None:
+        return None
+    segreto = cifratura.decifra(tf.secret_encrypted, _CONTESTO)
+    return segreto, totp.uri(segreto, user.get_username())
+
+
 @transaction.atomic
 def conferma(user, codice, adesso=None):
     """Primo codice giusto: la verifica diventa attiva. Restituisce i codici di recupero
