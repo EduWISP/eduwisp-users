@@ -240,3 +240,23 @@ class PasswordLock(models.Model):
     @property
     def locked(self):
         return self.locked_at is not None
+
+
+class PushEndpoint(models.Model):
+    """Indirizzo UnifiedPush di un'app sul ntfy di questo server (ADR-0046).
+
+    Si conserva solo l'argomento casuale (``up…``): il server vi manda messaggi vuoti.
+    """
+
+    token = models.OneToOneField(
+        AppToken, on_delete=models.CASCADE, related_name="push", verbose_name="app"
+    )
+    topic = models.CharField("argomento", max_length=80, unique=True)
+    created_at = models.DateTimeField("registrato il", auto_now_add=True)
+
+    class Meta:
+        verbose_name = "indirizzo per le notifiche"
+        verbose_name_plural = "indirizzi per le notifiche"
+
+    def __str__(self):
+        return f"Notifiche di {self.token}"

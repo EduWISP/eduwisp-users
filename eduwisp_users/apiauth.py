@@ -16,7 +16,7 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from . import blocco, due_passaggi
+from . import blocco, due_passaggi, push
 from .auth import AppTokenAuthentication, SolaLettura
 from .models import AppToken
 
@@ -152,3 +152,25 @@ class Sicurezza(APIView):
                 return Response({"totp_attivo": False})
             return Response({"codici_recupero": due_passaggi.nuovi_codici_recupero(user)})
         return Response({"errore": "Non trovato."}, status=404)
+
+
+class Push(BaseApp):
+    """Notifiche immediate (ADR-0046): stato, registrazione e cancellazione dell'indirizzo."""
+
+    def get(self, request):
+        token = request.auth
+        return Response(
+            {
+                "disponibili": push.attive(),
+                "server": push.server(request.get_host()) if push.attive() else None,
+                "attive": hasattr(token, "push"),
+            }
+        )
+
+    def put(self, request):
+        push.registra(request.auth, request.data.get("indirizzo"), request.get_host())
+        return Response({"attive": True})
+
+    def delete(self, request):
+        push.togli(request.auth)
+        return Response({"attive": False})
