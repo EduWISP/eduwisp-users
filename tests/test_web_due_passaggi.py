@@ -124,3 +124,12 @@ def test_sicurezza_chiede_l_accesso(client, db):
 def test_link_nell_amministrazione(client, admin):
     client.force_login(admin)
     assert 'href="/sicurezza/"' in client.get("/school/").content.decode()
+
+
+def test_le_pagine_non_mandano_origine_nulla_nei_moduli():
+    """Con «no-referrer» Chrome invia i moduli con Origin: null e Django li rifiuta (CSRF)."""
+    from pathlib import Path
+
+    cartella = Path(__file__).parent.parent / "eduwisp_users" / "templates" / "eduwisp_users"
+    for modello in cartella.glob("*.html"):
+        assert 'content="no-referrer"' not in modello.read_text(), modello.name
