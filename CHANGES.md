@@ -2,6 +2,8 @@
 
 ## Non rilasciato / Unreleased
 
+- Codice di verifica, «Sicurezza» e nuova password: il meta referrer passa da `no-referrer` a `same-origin`. Con `no-referrer` Chrome inviava i moduli con `Origin: null` e Django li rifiutava come CSRF. Il referrer resta nascosto ai siti esterni.
+
 - Verifica in due passaggi dal browser (ADR-0025): pagina `sicurezza/` per attivarla con il QR, spegnerla e avere nuovi codici di recupero; le amministrazioni `/school/` e `/family/` chiedono il codice anche senza il portale davanti (prima, sul server solo-famiglia, bastava la password). Nuova dipendenza: segno. / *Two-step verification from the browser: `sicurezza/` page with QR; both admin sites now ask for the code even without the portal (previously the password alone was enough on family-only servers).*
 
 - Blocco dell'account dopo troppe password sbagliate (ADR-0040): con `EDUWISP_LOGIN_LOCK_ATTEMPTS` l'accesso si blocca, anche con la password giusta, finché il titolare non ne sceglie una nuova dal link ricevuto per email (`password/nuova/<token>/`); i telefoni collegati restano attivi durante il blocco e si scollegano al cambio; risposta unica che non rivela nulla; sblocco anche dal pannello. Backend `eduwisp_users.blocco.Backend`. / *Account lock after too many wrong passwords: unlocked by choosing a new password from an emailed link; linked phones keep working until the change; uniform response; admin unlock.*
