@@ -2,6 +2,8 @@
 
 ## Non rilasciato / Unreleased
 
+- Notifiche immediate (ADR-0046): le app registrano il proprio indirizzo UnifiedPush del ntfy di questo server (`/api/v1/push`); `push.avvisa(utenti)` manda messaggi vuoti attraverso ntfy in locale. Solo indirizzi `https://<sito>/push/up…`. / *Immediate notifications through the server's own ntfy.*
+
 - Codice di verifica, «Sicurezza» e nuova password: il meta referrer passa da `no-referrer` a `same-origin`. Con `no-referrer` Chrome inviava i moduli con `Origin: null` e Django li rifiutava come CSRF. Il referrer resta nascosto ai siti esterni.
 
 - Verifica in due passaggi dal browser (ADR-0025): pagina `sicurezza/` per attivarla con il QR, spegnerla e avere nuovi codici di recupero; le amministrazioni `/school/` e `/family/` chiedono il codice anche senza il portale davanti (prima, sul server solo-famiglia, bastava la password). Nuova dipendenza: segno. / *Two-step verification from the browser: `sicurezza/` page with QR; both admin sites now ask for the code even without the portal (previously the password alone was enough on family-only servers).*
