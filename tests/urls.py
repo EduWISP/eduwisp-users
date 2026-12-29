@@ -2,6 +2,10 @@
 # Copyright (C) 2026 Michele Salerno e i contributori di EduWISP
 from django.urls import include, path
 
-from eduwisp_users.admin_sites import school_admin
+from eduwisp_users.admin_sites import family_admin, school_admin
 
-urlpatterns = [path("school/", school_admin.urls), path("", include("eduwisp_users.urls"))]
+urlpatterns = [
+    path("school/", school_admin.urls),
+    path("family/", family_admin.urls),
+    path("", include("eduwisp_users.urls")),
+]

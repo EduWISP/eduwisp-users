@@ -1,0 +1,35 @@
+{% extends "admin/base_site.html" %}
+{# SPDX-License-Identifier: AGPL-3.0-or-later #}
+{% load admin_urls %}
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+  <a href="{% url 'admin:index' %}">Home</a> ›
+  <a href="{% url opts|admin_urlname:'changelist' %}">{{ opts.verbose_name_plural|capfirst }}</a> ›
+  Importa da CSV
+</div>
+{% endblock %}
+{% block content %}
+<p>Il file aggiorna i comuni che ci sono già e aggiunge i nuovi. Non cancella nulla: un comune
+soppresso resta, perché è ancora il luogo di nascita di qualcuno. Un campo vuoto nel file non
+cancella quello già scritto. Dopo l'importazione ogni comune si può correggere a mano.</p>
+<p>Fonti consigliate, gratuite: l'elenco dei comuni italiani dell'ISTAT (colonne «Codice Catastale
+del comune», «Denominazione in italiano», «Sigla automobilistica») e l'elenco degli Stati esteri
+dell'ISTAT («Codice AT»). I CAP si possono aggiungere con un secondo file con le colonne
+codice_catastale e cap.</p>
+{% if esito %}
+<div class="module" role="status">
+  <h2>{% if prova %}Prova: niente è stato salvato{% else %}Importazione eseguita{% endif %}</h2>
+  <ul>
+    <li>Nuovi: {{ esito.nuovi }}</li>
+    <li>Aggiornati: {{ esito.aggiornati }}</li>
+    <li>Invariati: {{ esito.invariati }}</li>
+    <li>Righe scartate: {{ esito.errori|length }}{% if esito.errori|length >= 50 %} (mostrate le prime 50){% endif %}</li>
+  </ul>
+  {% if esito.errori %}<ul class="errorlist">{% for e in esito.errori %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+</div>
+{% endif %}
+<form method="post" enctype="multipart/form-data">{% csrf_token %}
+  {{ form.as_p }}
+  <input type="submit" class="default" value="Importa">
+</form>
+{% endblock %}

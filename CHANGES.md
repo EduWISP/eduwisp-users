@@ -2,6 +2,8 @@
 
 ## Non rilasciato / Unreleased
 
+- Comuni e Stati esteri con codice catastale, provincia, regione e CAP: importazione da CSV (formati ISTAT o semplice) dall'amministrazione scuola e famiglia, con prova prima di salvare, correzione a mano e comando `eduwisp_comuni`. Servono al controllo del luogo di nascita nel codice fiscale. *Municipalities and foreign states with cadastral code, province, region and postal codes: CSV import from the admin, manual edits, `eduwisp_comuni` command.*
+
 - Firma delle azioni dal telefono (ADR-0047): chiave pubblica ECDSA P-256 per token (`api/app/v1/chiave`, una sola, non sostituibile), verifica di firma, ora e riuso con `firma.verifica()`; periodo di passaggio di 30 giorni (`EDUWISP_FIRMA_OBBLIGATORIA_DAL`). / *Phone-signed actions.*
 
 - Notifiche immediate (ADR-0046): le app registrano il proprio indirizzo UnifiedPush del ntfy di questo server (`/api/v1/push`); `push.avvisa(utenti)` manda messaggi vuoti attraverso ntfy in locale. Solo indirizzi `https://<sito>/push/up…`. / *Immediate notifications through the server's own ntfy.*

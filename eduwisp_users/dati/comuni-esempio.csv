@@ -1,0 +1,18 @@
+codice_catastale;nome;provincia;regione;cap
+H501;Roma;RM;Lazio;
+F205;Milano;MI;Lombardia;
+F839;Napoli;NA;Campania;
+L219;Torino;TO;Piemonte;
+D612;Firenze;FI;Toscana;
+A944;Bologna;BO;Emilia-Romagna;
+G273;Palermo;PA;Sicilia;
+A662;Bari;BA;Puglia;
+D969;Genova;GE;Liguria;
+L736;Venezia;VE;Veneto;
+Z100;Albania;EE;;
+Z110;Francia;EE;;
+Z112;Germania;EE;;
+Z114;Regno Unito;EE;;
+Z129;Romania;EE;;
+Z131;Spagna;EE;;
+Z404;Stati Uniti d'America;EE;;

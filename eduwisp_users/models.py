@@ -278,3 +278,36 @@ class SigningKey(models.Model):
 
     def __str__(self):
         return f"Chiave di firma di {self.token}"
+
+
+class Municipality(models.Model):
+    """Comuni italiani e Stati esteri con il loro codice catastale (codice Belfiore).
+
+    Serve a controllare il luogo di nascita nel codice fiscale e a scrivere gli indirizzi. Si
+    importa da un CSV (per esempio l'elenco dei comuni dell'ISTAT) e si corregge a mano
+    dall'amministrazione. I comuni soppressi restano: chi è nato lì ha ancora quel codice.
+    """
+
+    code = models.CharField("codice catastale", max_length=4, unique=True)
+    name = models.CharField("denominazione", max_length=120)
+    province = models.CharField(
+        "provincia", max_length=2, blank=True, help_text="Sigla, per esempio RM; EE per l'estero."
+    )
+    region = models.CharField("regione", max_length=60, blank=True)
+    postal_codes = models.CharField(
+        "CAP", max_length=400, blank=True, help_text="Uno o più, separati da virgola."
+    )
+    abolished_on = models.DateField("soppresso il", null=True, blank=True)
+    updated_at = models.DateTimeField("aggiornato il", auto_now=True)
+
+    class Meta:
+        verbose_name = "comune o Stato estero"
+        verbose_name_plural = "comuni e Stati esteri"
+        ordering = ["name"]
+
+    def __str__(self):
+        return f"{self.name} ({self.province})" if self.province else self.name
+
+    @property
+    def is_foreign(self):
+        return self.code.startswith("Z")
