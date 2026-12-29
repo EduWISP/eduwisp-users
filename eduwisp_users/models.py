@@ -260,3 +260,21 @@ class PushEndpoint(models.Model):
 
     def __str__(self):
         return f"Notifiche di {self.token}"
+
+
+class SigningKey(models.Model):
+    """Chiave pubblica di firma di un telefono (ADR-0047): la privata resta nel chip sicuro."""
+
+    token = models.OneToOneField(
+        AppToken, on_delete=models.CASCADE, related_name="chiave", verbose_name="telefono"
+    )
+    public_key = models.TextField("chiave pubblica (DER, base64)")
+    created_at = models.DateTimeField("registrata il", auto_now_add=True)
+    last_time = models.BigIntegerField("ultima ora firmata", default=0)
+
+    class Meta:
+        verbose_name = "chiave di firma"
+        verbose_name_plural = "chiavi di firma"
+
+    def __str__(self):
+        return f"Chiave di firma di {self.token}"
