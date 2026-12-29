@@ -16,7 +16,7 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from . import blocco, due_passaggi, push
+from . import blocco, due_passaggi, firma, push
 from .auth import AppTokenAuthentication, SolaLettura
 from .models import AppToken
 
@@ -152,6 +152,22 @@ class Sicurezza(APIView):
                 return Response({"totp_attivo": False})
             return Response({"codici_recupero": due_passaggi.nuovi_codici_recupero(user)})
         return Response({"errore": "Non trovato."}, status=404)
+
+
+class Chiave(BaseApp):
+    """Chiave di firma del telefono (ADR-0047)."""
+
+    def get(self, request):
+        return Response(
+            {
+                "registrata": hasattr(request.auth, "chiave"),
+                "obbligatoria_dal": firma.obbligatoria_dal().isoformat(),
+            }
+        )
+
+    def put(self, request):
+        firma.registra(request.auth, request.data.get("chiave"))
+        return Response({"registrata": True})
 
 
 class Push(BaseApp):
