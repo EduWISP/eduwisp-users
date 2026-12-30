@@ -18,6 +18,8 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import LoginView
 from django.shortcuts import redirect, render
 from django.utils.http import url_has_allowed_host_and_scheme
+from django.utils.translation import gettext
+from django.utils.translation import gettext_lazy as _
 from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import csrf_protect
 from django.views.decorators.debug import sensitive_post_parameters
@@ -28,7 +30,7 @@ from .models import AppToken
 
 CHIAVE = "eduwisp_accesso_in_corso"
 VALIDITA = 300
-TROPPI = "Troppi codici sbagliati: riprova tra 15 minuti."
+TROPPI = _("Troppi codici sbagliati: riprova tra 15 minuti.")
 
 
 def _dopo_sicuro(request, url):
@@ -80,7 +82,7 @@ def accedi_codice(request):
             request.session.pop(CHIAVE, None)
             login(request, user, backend=in_corso["backend"])
             return redirect(_dopo_sicuro(request, in_corso["dopo"]))
-        errore = "Codice non corretto."
+        errore = _("Codice non corretto.")
     return render(request, "eduwisp_users/accedi_codice.html", {"errore": errore})
 
 
@@ -96,7 +98,7 @@ def _qr_svg(uri):
         border=2,
         xmldecl=False,
         svgns=True,
-        title="QR per l'app di autenticazione",
+        title=gettext("QR per l'app di autenticazione"),
     )
     return out.getvalue().decode()
 
@@ -115,7 +117,7 @@ def sicurezza(request):
         elif azione == "conferma":
             codici = due_passaggi.conferma(user, codice)
             if codici is None:
-                ctx["errore"] = "Codice non corretto: controlla l'ora del telefono e riprova."
+                ctx["errore"] = _("Codice non corretto: controlla l'ora del telefono e riprova.")
             else:
                 # I telefoni collegati avevano solo la password: devono rifare l'accesso.
                 AppToken.objects.filter(user=user, revoked=False).update(revoked=True)
@@ -127,11 +129,11 @@ def sicurezza(request):
                 ok, ctx["errore"] = False, TROPPI
             if ok and azione == "disattiva":
                 due_passaggi.disattiva(user)
-                ctx["conferma"] = "Verifica in due passaggi spenta."
+                ctx["conferma"] = _("Verifica in due passaggi spenta.")
             elif ok:
                 ctx["codici_recupero"] = due_passaggi.nuovi_codici_recupero(user)
             elif "errore" not in ctx:
-                ctx["errore"] = "Codice non corretto."
+                ctx["errore"] = _("Codice non corretto.")
         elif azione == "annulla" and not due_passaggi.attiva(user):
             due_passaggi.disattiva(user)
     ctx["attiva"] = due_passaggi.attiva(user)

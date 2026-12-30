@@ -5,6 +5,7 @@
 from django import forms
 from django.contrib.auth import password_validation
 from django.shortcuts import render
+from django.utils.translation import gettext_lazy as _
 from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import csrf_protect
 from django.views.decorators.debug import sensitive_post_parameters
@@ -16,9 +17,11 @@ MINIMO_PASSWORD = 12
 
 
 class NuovaPasswordForm(forms.Form):
-    password = forms.CharField(label="Nuova password", widget=forms.PasswordInput, max_length=128)
+    password = forms.CharField(
+        label=_("Nuova password"), widget=forms.PasswordInput, max_length=128
+    )
     password2 = forms.CharField(
-        label="Ripeti la nuova password", widget=forms.PasswordInput, max_length=128
+        label=_("Ripeti la nuova password"), widget=forms.PasswordInput, max_length=128
     )
 
     def __init__(self, *args, user=None, **kwargs):
@@ -29,11 +32,11 @@ class NuovaPasswordForm(forms.Form):
         dati = super().clean()
         pw = dati.get("password")
         if pw and pw != dati.get("password2"):
-            self.add_error("password2", "Le due password non coincidono.")
+            self.add_error("password2", _("Le due password non coincidono."))
         elif pw and len(pw) < MINIMO_PASSWORD:
             self.add_error("password", f"Usa almeno {MINIMO_PASSWORD} caratteri.")
         elif pw and self.user is not None and self.user.check_password(pw):
-            self.add_error("password", "Scegli una password diversa da quella di prima.")
+            self.add_error("password", _("Scegli una password diversa da quella di prima."))
         elif pw:
             try:
                 password_validation.validate_password(pw, self.user)

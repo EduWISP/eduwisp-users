@@ -2,6 +2,7 @@
 
 ## Non rilasciato / Unreleased
 
+- Pagine e messaggi segnati da tradurre: accesso con il codice, sicurezza dell'account, nuova password, importazione dei comuni (ADR-0049). *Pages and messages marked for translation.*
 - Elenchi ufficiali inclusi: comuni ISTAT (7.896) e archivio storico ANPR con i comuni soppressi (1.968 in più); `eduwisp_comuni --ufficiali` li importa con gli Stati esteri dell'esempio. Da ANPR si aggiungono solo i comuni che mancano; i nomi in maiuscolo diventano «Abbadia sopra Adda». Fonti e licenze in `dati/FONTI.md`. *Official ISTAT and ANPR lists bundled, abolished municipalities included.*
 
 - Comuni e Stati esteri con codice catastale, provincia, regione e CAP: importazione da CSV (formati ISTAT o semplice) dall'amministrazione scuola e famiglia, con prova prima di salvare, correzione a mano e comando `eduwisp_comuni`. Servono al controllo del luogo di nascita nel codice fiscale. *Municipalities and foreign states with cadastral code, province, region and postal codes: CSV import from the admin, manual edits, `eduwisp_comuni` command.*

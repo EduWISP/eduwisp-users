@@ -1,49 +1,50 @@
 {% extends "eduwisp_users/_pagina.html" %}
 {# SPDX-License-Identifier: AGPL-3.0-or-later #}
-{% block titolo %}Sicurezza dell'account{% endblock %}
+{% load i18n %}
+{% block titolo %}{% translate "Sicurezza dell'account" %}{% endblock %}
 {% block corpo %}
-<nav><a href="/">← Torna indietro</a></nav>
-<h1>Sicurezza dell'account</h1>
+<nav><a href="/">{% translate "← Torna indietro" %}</a></nav>
+<h1>{% translate "Sicurezza dell'account" %}</h1>
 {% if errore %}<p class="errore" role="alert">{{ errore }}</p>{% endif %}
 {% if conferma %}<p class="ok" role="status">{{ conferma }}</p>{% endif %}
 
 {% if codici_recupero %}
-<h2>I tuoi codici di recupero</h2>
-<p class="avviso"><strong>Scrivili su carta o salvali in un posto sicuro adesso:</strong> non li vedrai più. Ognuno vale una volta sola, se non hai il telefono con te.</p>
+<h2>{% translate "I tuoi codici di recupero" %}</h2>
+<p class="avviso"><strong>{% translate "Scrivili su carta o salvali in un posto sicuro adesso:" %}</strong> {% translate "non li vedrai più. Ognuno vale una volta sola, se non hai il telefono con te." %}</p>
 <ol class="codici">{% for c in codici_recupero %}<li>{{ c }}</li>{% endfor %}</ol>
 {% endif %}
 
 {% if sola_lettura %}
-<p class="avviso">Questo account è in sola lettura: la verifica in due passaggi non si può cambiare.</p>
+<p class="avviso">{% translate "Questo account è in sola lettura: la verifica in due passaggi non si può cambiare." %}</p>
 {% elif attiva %}
-<p class="ok">La <strong>verifica in due passaggi è attiva</strong>. Codici di recupero ancora validi: {{ codici_rimasti }}.</p>
+<p class="ok">{% blocktranslate %}La <strong>verifica in due passaggi è attiva</strong>. Codici di recupero ancora validi: {{ codici_rimasti }}.{% endblocktranslate %}</p>
 <form method="post">
   {% csrf_token %}
-  <label for="id_codice">Codice dell'app di autenticazione (o di recupero)</label>
+  <label for="id_codice">{% translate "Codice dell'app di autenticazione (o di recupero)" %}</label>
   <input type="text" id="id_codice" name="codice" inputmode="numeric" autocomplete="one-time-code" required maxlength="20">
-  <button type="submit" name="azione" value="nuovi-codici">Nuovi codici di recupero</button>
-  <button type="submit" name="azione" value="disattiva" class="secondario">Spegni la verifica</button>
+  <button type="submit" name="azione" value="nuovi-codici">{% translate "Nuovi codici di recupero" %}</button>
+  <button type="submit" name="azione" value="disattiva" class="secondario">{% translate "Spegni la verifica" %}</button>
 </form>
-<p class="nota">Per spegnerla o per avere nuovi codici serve un codice valido: così non può farlo chi trova il computer acceso.</p>
+<p class="nota">{% translate "Per spegnerla o per avere nuovi codici serve un codice valido: così non può farlo chi trova il computer acceso." %}</p>
 {% elif qr %}
-<h2>1. Inquadra il QR</h2>
-<p>Con un'app di autenticazione (per esempio FreeOTP, Aegis o quella che usi già) inquadra il QR.</p>
+<h2>{% translate "1. Inquadra il QR" %}</h2>
+<p>{% translate "Con un'app di autenticazione (per esempio FreeOTP, Aegis o quella che usi già) inquadra il QR." %}</p>
 <div class="qr">{{ qr|safe }}</div>
-<p class="nota">Se non puoi inquadrarlo, scrivi a mano questo codice nell'app:<br><span class="segreto">{{ segreto }}</span></p>
-<h2>2. Scrivi il codice che vedi</h2>
+<p class="nota">{% translate "Se non puoi inquadrarlo, scrivi a mano questo codice nell'app:" %}<br><span class="segreto">{{ segreto }}</span></p>
+<h2>{% translate "2. Scrivi il codice che vedi" %}</h2>
 <form method="post">
   {% csrf_token %}
-  <label for="id_codice">Codice di 6 cifre</label>
+  <label for="id_codice">{% translate "Codice di 6 cifre" %}</label>
   <input type="text" id="id_codice" name="codice" inputmode="numeric" autocomplete="one-time-code" autofocus required maxlength="6">
-  <button type="submit" name="azione" value="conferma">Attiva</button>
-  <button type="submit" name="azione" value="annulla" class="secondario" formnovalidate>Annulla</button>
+  <button type="submit" name="azione" value="conferma">{% translate "Attiva" %}</button>
+  <button type="submit" name="azione" value="annulla" class="secondario" formnovalidate>{% translate "Annulla" %}</button>
 </form>
 {% else %}
-<p>Con la <strong>verifica in due passaggi</strong>, per entrare servono la password e un codice di 6 cifre che cambia ogni 30 secondi, preso da un'app sul tuo telefono. Chi scopre la password da solo non entra.</p>
+<p>{% blocktranslate trimmed %}Con la <strong>verifica in due passaggi</strong>, per entrare servono la password e un codice di 6 cifre che cambia ogni 30 secondi, preso da un'app sul tuo telefono. Chi scopre la password da solo non entra.{% endblocktranslate %}</p>
 <form method="post">
   {% csrf_token %}
-  <button type="submit" name="azione" value="inizia">Attiva la verifica in due passaggi</button>
+  <button type="submit" name="azione" value="inizia">{% translate "Attiva la verifica in due passaggi" %}</button>
 </form>
-<p class="nota">Dopo l'attivazione dovrai rifare l'accesso sui telefoni collegati.</p>
+<p class="nota">{% translate "Dopo l'attivazione dovrai rifare l'accesso sui telefoni collegati." %}</p>
 {% endif %}
 {% endblock %}
