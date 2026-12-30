@@ -2,10 +2,11 @@
 # Copyright (C) 2026 Michele Salerno e i contributori di EduWISP
 """Importazione dei comuni (codice catastale, nome, provincia, regione, CAP) da un CSV.
 
-Riconosce le intestazioni dell'elenco dei comuni dell'ISTAT, dell'elenco degli Stati esteri e
-di un CSV semplice (``codice_catastale;nome;provincia;regione;cap;soppresso_il``). Separatore
-«;» o «,», codifica UTF-8 o Latin-1. Aggiorna i comuni che ci sono già e aggiunge i nuovi; non
-cancella nulla (un comune sparito dall'elenco può essere quello di nascita di qualcuno).
+Riconosce le intestazioni dell'elenco dei comuni dell'ISTAT, dell'archivio storico dei comuni
+di ANPR (con i comuni soppressi), dell'elenco degli Stati esteri e di un CSV semplice
+(``codice_catastale;nome;provincia;regione;cap;soppresso_il``). Separatore «;» o «,»,
+codifica UTF-8 o Latin-1. Aggiorna i comuni che ci sono già e aggiunge i nuovi; non cancella
+nulla (un comune sparito dall'elenco può essere quello di nascita di qualcuno).
 """
 
 import csv
@@ -30,6 +31,7 @@ COLONNE = {
         "codice catastale",
         "codice catastale del comune",
         "codicecatastale",
+        "codcatastale",
         "belfiore",
         "codice belfiore",
         "codice at",
@@ -42,6 +44,7 @@ COLONNE = {
         "denominazione in italiano",
         "denominazione (italiana e straniera)",
         "denominazione it",
+        "denominazione_it",
         "denominazione italiana",
         "stato",
     ],
@@ -50,10 +53,18 @@ COLONNE = {
         "sigla",
         "sigla automobilistica",
         "sigla provincia",
+        "siglaprovincia",
     ],
     "region": ["regione", "denominazione regione"],
     "postal_codes": ["cap", "c.a.p.", "codice postale"],
-    "abolished_on": ["soppresso_il", "soppresso il", "data soppressione", "data di soppressione"],
+    "valid_from": ["dataistituzione", "data istituzione"],
+    "abolished_on": [
+        "soppresso_il",
+        "soppresso il",
+        "data soppressione",
+        "data di soppressione",
+        "datacessazione",
+    ],
 }
 
 
@@ -94,7 +105,7 @@ def _testo(contenuto: bytes) -> str:
 
 def _data(valore):
     v = (valore or "").strip()
-    if not v:
+    if not v or v.startswith("9999"):
         return None
     for fmt in ("%Y-%m-%d", "%d/%m/%Y", "%d-%m-%Y"):
         try:
@@ -102,6 +113,39 @@ def _data(valore):
         except ValueError:
             continue
     raise ValueError(f"data non valida «{v}»")
+
+
+MINUSCOLE = {
+    "a",
+    "al",
+    "con",
+    "d",
+    "da",
+    "de",
+    "dei",
+    "del",
+    "della",
+    "delle",
+    "dello",
+    "di",
+    "e",
+    "in",
+    "nel",
+    "sopra",
+    "sotto",
+    "su",
+    "sul",
+    "sulla",
+}
+
+
+def _da_maiuscolo(nome):
+    """«ALA' DEI SARDI» → «Ala' dei Sardi»: maiuscola a ogni parola tranne le preposizioni."""
+    parti = re.split(r"(\s+|['’-])", nome.lower())
+    for i, p in enumerate(parti):
+        if p and p[0].isalpha() and (i == 0 or p not in MINUSCOLE):
+            parti[i] = p[0].upper() + p[1:]
+    return "".join(parti)
 
 
 def leggi(contenuto: bytes):
@@ -125,6 +169,9 @@ def leggi(contenuto: bytes):
             "Servono almeno le colonne del codice catastale e del nome "
             "(per esempio «codice_catastale» e «nome»)."
         )
+    # L'archivio di ANPR ha anche i comuni soppressi ma province a volte più vecchie di quelle
+    # dell'ISTAT: da lì si aggiungono solo i comuni che mancano, senza toccare gli altri.
+    solo_aggiunta = "codcatastale" in intestazione
     righe, errori = {}, []
     for numero, riga in enumerate(lettore, start=2):
         if not any(c.strip() for c in riga):
@@ -135,6 +182,8 @@ def leggi(contenuto: bytes):
             return riga[i].strip() if i is not None and i < len(riga) else ""
 
         codice = cella("code").upper()
+        if codice in ("ND", ""):
+            continue  # comune storico senza codice catastale: non serve al codice fiscale
         try:
             if not CODICE.match(codice):
                 raise ValueError(f"codice catastale non valido «{codice}»")
@@ -149,7 +198,17 @@ def leggi(contenuto: bytes):
             caps = [c for c in re.split(r"[\s,;/-]+", cella("postal_codes")) if c]
             if any(not CAP.match(c) for c in caps):
                 raise ValueError(f"CAP non valido «{cella('postal_codes')}»")
+            if nome.isupper():
+                # ANPR scrive i nomi in maiuscolo: «SANT'ANGELO» diventa «Sant'Angelo».
+                nome = _da_maiuscolo(nome)
+            inizio = _data(cella("valid_from"))
+            prima = righe.get(codice)
+            # Nell'archivio storico lo stesso codice compare più volte: vale la riga più recente.
+            if prima and inizio and prima["_inizio"] and inizio < prima["_inizio"]:
+                continue
             righe[codice] = {
+                "_inizio": inizio,
+                "_solo_aggiunta": solo_aggiunta,
                 "code": codice,
                 "name": nome[:120],
                 "province": provincia,
@@ -160,6 +219,8 @@ def leggi(contenuto: bytes):
         except ValueError as e:
             if len(errori) < MASSIMO_ERRORI:
                 errori.append(f"riga {numero}: {e}")
+    for r in righe.values():
+        r.pop("_inizio")
     return list(righe.values()), errori
 
 
@@ -175,6 +236,10 @@ def importa(contenuto: bytes, *, prova: bool = False) -> Esito:
     campi = ["name", "province", "region", "postal_codes", "abolished_on"]
     for r in righe:
         m = esistenti.get(r["code"])
+        solo_aggiunta = r.pop("_solo_aggiunta")
+        if m is not None and solo_aggiunta:
+            esito.invariati += 1
+            continue
         if m is None:
             nuovi.append(Municipality(**r))
             continue
