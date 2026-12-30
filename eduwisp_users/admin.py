@@ -5,6 +5,8 @@ from django.contrib import admin, messages
 from django.core.exceptions import PermissionDenied
 from django.template.response import TemplateResponse
 from django.urls import path
+from django.utils.translation import gettext
+from django.utils.translation import gettext_lazy as _
 
 from . import comuni
 from .admin_sites import family_admin, school_admin
@@ -120,7 +122,7 @@ class PasswordLockAdmin(admin.ModelAdmin):
     def has_view_permission(self, request, obj=None):
         return request.user.is_active and request.user.is_superuser
 
-    @admin.action(description="Sblocca gli account selezionati (la password resta quella)")
+    @admin.action(description=_("Sblocca gli account selezionati (la password resta quella)"))
     def sblocca(self, request, queryset):
         from .blocco import sblocca
 
@@ -128,7 +130,7 @@ class PasswordLockAdmin(admin.ModelAdmin):
         for b in queryset:
             sblocca(b)
             n += 1
-        self.message_user(request, f"Account sbloccati: {n}.")
+        self.message_user(request, gettext("Account sbloccati: %(n)s.") % {"n": n})
 
 
 # Il modello utente e i gruppi, ri-registrati sul sito scuola (i siti custom non
@@ -143,14 +145,14 @@ school_admin.register(Group, GroupAdmin)
 
 class ImportaComuniForm(forms.Form):
     file = forms.FileField(
-        label="File CSV",
-        help_text=(
+        label=_("File CSV"),
+        help_text=_(
             "Elenco dei comuni dell'ISTAT, elenco degli Stati esteri o un CSV con le colonne "
             "codice_catastale; nome; provincia; regione; cap; soppresso_il. Massimo 5 MB."
         ),
     )
     prova = forms.BooleanField(
-        label="Solo prova: conta cosa cambierebbe senza salvare", required=False, initial=True
+        label=_("Solo prova: conta cosa cambierebbe senza salvare"), required=False, initial=True
     )
 
 
@@ -185,7 +187,7 @@ class MunicipalityAdmin(admin.ModelAdmin):
         if request.method == "POST" and form.is_valid():
             f = form.cleaned_data["file"]
             if f.size > comuni.MASSIMO_BYTE:
-                form.add_error("file", "Il file supera 5 MB.")
+                form.add_error("file", gettext("Il file supera 5 MB."))
             else:
                 try:
                     esito = comuni.importa(f.read(), prova=form.cleaned_data["prova"])
@@ -195,14 +197,21 @@ class MunicipalityAdmin(admin.ModelAdmin):
                     if not form.cleaned_data["prova"]:
                         self.message_user(
                             request,
-                            f"Comuni importati: {esito.nuovi} nuovi, {esito.aggiornati} "
-                            f"aggiornati, {esito.invariati} invariati, {len(esito.errori)} righe "
-                            "scartate.",
+                            gettext(
+                                "Comuni importati: %(nuovi)s nuovi, %(aggiornati)s aggiornati, "
+                                "%(invariati)s invariati, %(scartate)s righe scartate."
+                            )
+                            % {
+                                "nuovi": esito.nuovi,
+                                "aggiornati": esito.aggiornati,
+                                "invariati": esito.invariati,
+                                "scartate": len(esito.errori),
+                            },
                             messages.SUCCESS,
                         )
         contesto = {
             **self.admin_site.each_context(request),
-            "title": "Importa comuni da CSV",
+            "title": gettext("Importa comuni da CSV"),
             "opts": self.model._meta,
             "form": form,
             "esito": esito,
