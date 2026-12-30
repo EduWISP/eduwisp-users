@@ -1,6 +1,8 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Comuni e Stati esteri: importazione da CSV e pagina di amministrazione."""
 
+import io
+
 import pytest
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -72,3 +74,34 @@ def test_importazione_dalla_pagina(client, sito):
     client.post(base + "importa/", {"file": f})
     assert Municipality.objects.count() == 2
     assert "Roma" in client.get(base + "?q=rom").content.decode()
+
+
+ANPR = (
+    b'"ID","DATAISTITUZIONE","DATACESSAZIONE","CODISTAT","CODCATASTALE","DENOMINAZIONE_IT",'
+    b'"STATO","SIGLAPROVINCIA"\n'
+    b'1,"1866-11-19","1924-11-13","028001","A001","ABANO","C","PD"\n'
+    b'2,"1924-11-14","9999-12-31","028001","A001","ABANO TERME","A","PD"\n'
+    b'3,"1861-03-17","1928-03-06","013001","A002","ABBADIA SOPRA ADDA","C","CO"\n'
+    b'4,"1861-03-17","1928-12-05","","ND","SENZA CODICE","C","TO"\n'
+    b'5,"1861-03-17","9999-12-31","","H501","ROMA","A","XX"\n'
+)
+
+
+def test_anpr_aggiunge_solo_i_mancanti(db):
+    Municipality.objects.create(code="H501", name="Roma", province="RM", region="Lazio")
+    esito = comuni.importa(ANPR)
+    assert (esito.nuovi, esito.aggiornati, esito.invariati, esito.errori) == (2, 0, 1, [])
+    abano = Municipality.objects.get(code="A001")
+    assert (abano.name, abano.province, abano.abolished_on) == ("Abano Terme", "PD", None)
+    soppresso = Municipality.objects.get(code="A002")
+    assert soppresso.name == "Abbadia sopra Adda"
+    assert str(soppresso.abolished_on) == "1928-03-06"
+    assert Municipality.objects.get(code="H501").province == "RM"
+
+
+def test_comando_ufficiali(db):
+    call_command("eduwisp_comuni", "--ufficiali", stdout=io.StringIO())
+    assert Municipality.objects.count() > 9000
+    assert Municipality.objects.get(code="H501").region == "Lazio"
+    assert Municipality.objects.get(code="Z110").is_foreign
+    assert Municipality.objects.filter(abolished_on__isnull=False).count() > 1500
