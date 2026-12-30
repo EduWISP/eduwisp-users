@@ -24,7 +24,7 @@ Documentation = "https://eduwisp.org/docs/"
 include = ["eduwisp_users*"]
 
 [tool.setuptools.package-data]
-eduwisp_users = ["templates/**/*.html", "locale/**/*"]
+eduwisp_users = ["templates/**/*.html", "locale/**/*", "dati/*.csv"]
 
 [tool.pytest.ini_options]
 DJANGO_SETTINGS_MODULE = "tests.settings"

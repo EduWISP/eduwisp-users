@@ -1,9 +1,14 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (C) 2026 Michele Salerno e i contributori di EduWISP
-from django.contrib import admin
+from django import forms
+from django.contrib import admin, messages
+from django.core.exceptions import PermissionDenied
+from django.template.response import TemplateResponse
+from django.urls import path
 
+from . import comuni
 from .admin_sites import family_admin, school_admin
-from .models import AppToken, Membership, Organization, PasswordLock, TwoFactor
+from .models import AppToken, Membership, Municipality, Organization, PasswordLock, TwoFactor
 
 
 class MembershipInline(admin.TabularInline):
@@ -134,3 +139,73 @@ from django.contrib.auth.models import Group  # noqa: E402
 
 school_admin.register(get_user_model(), UserAdmin)
 school_admin.register(Group, GroupAdmin)
+
+
+class ImportaComuniForm(forms.Form):
+    file = forms.FileField(
+        label="File CSV",
+        help_text=(
+            "Elenco dei comuni dell'ISTAT, elenco degli Stati esteri o un CSV con le colonne "
+            "codice_catastale; nome; provincia; regione; cap; soppresso_il. Massimo 5 MB."
+        ),
+    )
+    prova = forms.BooleanField(
+        label="Solo prova: conta cosa cambierebbe senza salvare", required=False, initial=True
+    )
+
+
+@admin.register(Municipality, site=school_admin)
+@admin.register(Municipality, site=family_admin)
+class MunicipalityAdmin(admin.ModelAdmin):
+    """Comuni e Stati esteri: si importano da CSV e si correggono a mano."""
+
+    list_display = ["name", "province", "code", "postal_codes", "region", "abolished_on"]
+    list_filter = ["province", ("abolished_on", admin.EmptyFieldListFilter)]
+    search_fields = ["name", "code", "postal_codes"]
+    ordering = ["name"]
+    list_per_page = 50
+    change_list_template = "admin/eduwisp_users/municipality/change_list.html"
+
+    def get_urls(self):
+        info = self.model._meta.app_label, self.model._meta.model_name
+        return [
+            path(
+                "importa/",
+                self.admin_site.admin_view(self.importa_view),
+                name="{}_{}_importa".format(*info),
+            ),
+            *super().get_urls(),
+        ]
+
+    def importa_view(self, request):
+        if not (self.has_add_permission(request) and self.has_change_permission(request)):
+            raise PermissionDenied
+        esito = None
+        form = ImportaComuniForm(request.POST or None, request.FILES or None)
+        if request.method == "POST" and form.is_valid():
+            f = form.cleaned_data["file"]
+            if f.size > comuni.MASSIMO_BYTE:
+                form.add_error("file", "Il file supera 5 MB.")
+            else:
+                try:
+                    esito = comuni.importa(f.read(), prova=form.cleaned_data["prova"])
+                except ValueError as e:
+                    form.add_error("file", str(e))
+                else:
+                    if not form.cleaned_data["prova"]:
+                        self.message_user(
+                            request,
+                            f"Comuni importati: {esito.nuovi} nuovi, {esito.aggiornati} "
+                            f"aggiornati, {esito.invariati} invariati, {len(esito.errori)} righe "
+                            "scartate.",
+                            messages.SUCCESS,
+                        )
+        contesto = {
+            **self.admin_site.each_context(request),
+            "title": "Importa comuni da CSV",
+            "opts": self.model._meta,
+            "form": form,
+            "esito": esito,
+            "prova": form.cleaned_data.get("prova") if form.is_bound and form.is_valid() else None,
+        }
+        return TemplateResponse(request, "admin/eduwisp_users/municipality/importa.html", contesto)
